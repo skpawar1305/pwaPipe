@@ -97,8 +97,8 @@ Two things make it work from a subpath (`/pwaPipe/` instead of the domain root):
 
 GitHub Pages is static hosting. The app extracts by calling `youtubei`, which
 sends no CORS headers, so it needs the proxy somewhere always-on. Without one the
-app installs, opens, and then fails every search with *"Is the pwaPipe proxy
-running?"*.
+app installs and opens, but every search fails with *"This deployment has no
+extraction proxy"* (Pages answers `POST /api/...` with `405`).
 
 Point the repository Actions **variable** `PROXY_URL` at a reachable proxy
 (absolute URL, e.g. `https://pipe.example.com`); it is baked in at build time.
