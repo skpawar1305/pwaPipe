@@ -80,38 +80,66 @@ If the adaptive track is refused, playback falls back to the muxed 360p stream
 
 ## Hosting
 
-The app shell is fully static, so it deploys to **GitHub Pages** — see
-`.github/workflows/pages.yml`:
+pwaPipe is two things, and only one of them is static:
 
-<https://skpawar1305.github.io/pwaPipe/>
+| Part | Needs |
+|---|---|
+| the app (SPA) | any static host |
+| the proxy | **something that can run code** — InnerTube sends no CORS headers |
 
-Two things make it work from a subpath (`/pwaPipe/` instead of the domain root):
+The proxy binary can serve both from a single origin (`PWAPIPE_STATIC_DIR`), which
+is the recommended deployment: no CORS, no build-time proxy URL, one hostname, one
+process.
 
-- `BASE_PATH=/pwaPipe` at build time, which rewrites asset URLs,
-- the manifest uses relative URLs (`"start_url": "./"`) and `sw.js` derives its
-  scope from its own location, so nothing is hard-coded to `/`,
-- `web/build/200.html` is copied to `404.html` for SPA deep links, and
-  `.nojekyll` stops Jekyll from eating the `_app/` directory.
+### Single origin (recommended)
 
-### The catch: Pages cannot run the proxy
+```bash
+cd web && bun run build          # no BASE_PATH: served at the domain root
+cd ..
+PWAPIPE_STATIC_DIR=web/build PWAPIPE_PROXY_PORT=8081 ./target/release/pwapipe-proxy
+# app on /, API on /api/*, same origin
+```
 
-GitHub Pages is static hosting. The app extracts by calling `youtubei`, which
-sends no CORS headers, so it needs the proxy somewhere always-on. Without one the
-app installs and opens, but every search fails with *"This deployment has no
-extraction proxy"* (Pages answers `POST /api/...` with `405`).
+The proxy resolves both `/api/yt/...` and `/yt/...`, so Vite's dev proxy and a
+root deployment use the same code.
 
-Point the repository Actions **variable** `PROXY_URL` at a reachable proxy
-(absolute URL, e.g. `https://pipe.example.com`); it is baked in at build time.
+Expose it with a Cloudflare tunnel (no open ports, free HTTPS):
+
+```bash
+cloudflared tunnel route dns <tunnel-name> pipe.example.com
+```
+
+```yaml
+# ~/.cloudflared/config.yml
+ingress:
+  - hostname: pipe.example.com
+    service: http://127.0.0.1:8081
+  - service: http_status:404
+```
+
+### Static host + remote proxy
+
+Keep the app on any static host (GitHub Pages, Netlify, a subdirectory) and point
+it at a proxy elsewhere:
+
+```bash
+BASE_PATH=/pwaPipe VITE_PROXY_URL=https://pipe.example.com bun run build
+```
+
+`BASE_PATH` rewrites asset URLs; `VITE_PROXY_URL` is baked in as the default proxy.
+The manifest uses relative URLs and `sw.js` derives its scope from its own
+location, so nothing is hard-coded to `/`. In that layout the proxy must answer
+CORS — it already answers `CorsLayer::permissive()`.
 
 | Proxy host | Trade-off |
 |---|---|
-| Cloudflare Worker | free tier, no server, but a shared outbound IP gets bot-gated faster as users grow |
-| your own VPS | full control, you pay for it |
-| home server + tunnel | free, but shares your home IP and uptime |
+| home server / phone + tunnel | **your own IP**, so least likely to be bot-gated; only up when the box is |
+| Cloudflare Worker | free and always-on, but Cloudflare egress IPs are heavily gated by YouTube |
+| VPS | full control, you pay for it |
 
 Because media bytes go **directly** from googlevideo to the viewer (media elements
 are CORS-exempt), the proxy only carries JSON — a 2 MB search response, nothing
-more. That makes a small worker or home box genuinely viable.
+more. A small box is genuinely enough.
 
 ## Architecture
 

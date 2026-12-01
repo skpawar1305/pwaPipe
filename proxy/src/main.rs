@@ -25,6 +25,7 @@ use axum::{
 use futures_util::StreamExt;
 use std::{collections::HashMap, net::SocketAddr};
 use tower_http::cors::CorsLayer;
+use tower_http::services::{ServeDir, ServeFile};
 
 const YT_ORIGIN: &str = "https://www.youtube.com";
 
@@ -45,21 +46,38 @@ async fn main() {
         .build()
         .expect("build http client");
 
-    let app = Router::new()
+    // The API is mounted twice on purpose: at /api for same-origin deployments
+    // (and for Vite's dev proxy, which rewrites /api -> /), and at the root for
+    // backwards compatibility with a bare proxy.
+    let api = Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/yt/*path", post(yt))
-        // Search suggestions live on a different YouTube host.
         .route("/suggest", get(suggest))
         .route("/js", get(player_js))
-        .route("/media", get(media))
+        .route("/media", get(media));
+
+    let mut app = Router::new()
+        .nest("/api", api.clone())
+        .merge(api)
         .layer(CorsLayer::permissive())
         .with_state(App { http });
+
+    // Optional: serve the built SPA from the same origin, which removes the need
+    // for CORS and for a separate static host entirely.
+    if let Ok(dir) = std::env::var("PWAPIPE_STATIC_DIR") {
+        let index = format!("{}/200.html", dir.trim_end_matches('/'));
+        if !std::path::Path::new(&index).exists() {
+            panic!("PWAPIPE_STATIC_DIR={dir} has no 200.html — run `bun run build` first");
+        }
+        println!("serving app from {dir}");
+        app = app.fallback_service(ServeDir::new(&dir).not_found_service(ServeFile::new(index)));
+    }
 
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .unwrap_or_else(|e| panic!("cannot bind {addr}: {e}"));
-    println!("pwapipe-proxy listening on http://{addr}");
+    println!("pwaPipe proxy listening on http://{addr}");
     axum::serve(listener, app).await.expect("serve");
 }
 
