@@ -1,4 +1,4 @@
-/* pwapipe service worker.
+/* pwaPipe service worker.
  *
  * Two caches:
  *   shell   — the SPA build, so the app opens with no network at all
@@ -6,12 +6,16 @@
  *
  * Extraction traffic (/api) is never cached: it is per-video and would go stale
  * in seconds.
+ *
+ * All paths are derived from the worker's own URL so the same file works at "/"
+ * (dev, custom domain) and at "/pwaPipe/" (GitHub Pages project site).
  */
-const SHELL = "pwapipe-shell-v1";
-const MEDIA = "pwapipe-media-v1";
+const BASE = new URL("./", self.location).pathname;
+const SHELL = "pwapipe-shell-v2";
+const MEDIA = "pwapipe-media-v2";
 const MEDIA_MAX = 300;
 
-const SHELL_ASSETS = ["/", "/200.html", "/manifest.webmanifest"];
+const SHELL_ASSETS = [BASE, `${BASE}200.html`, `${BASE}manifest.webmanifest`];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -39,7 +43,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   // Never intercept extraction.
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith(`${BASE}api/`)) return;
 
   // Thumbnails: cache-first with an LRU-ish trim.
   if (/ytimg\.com|ggpht\.com|googleusercontent\.com/.test(url.hostname)) {
@@ -65,7 +69,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigations: network-first, falling back to the cached shell.
+  // Navigations: network-first, falling back to the cached SPA shell.
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
@@ -74,7 +78,12 @@ self.addEventListener("fetch", (event) => {
           caches.open(SHELL).then((c) => c.put(req, copy)).catch(() => undefined);
           return res;
         })
-        .catch(async () => (await caches.match(req)) ?? (await caches.match("/200.html")) ?? (await caches.match("/"))),
+        .catch(
+          async () =>
+            (await caches.match(req)) ??
+            (await caches.match(`${BASE}200.html`)) ??
+            (await caches.match(BASE)),
+        ),
     );
     return;
   }

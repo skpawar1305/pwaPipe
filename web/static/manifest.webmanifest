@@ -2,27 +2,28 @@
   "name": "pwaPipe — NewPipe for the web",
   "short_name": "pwaPipe",
   "description": "A NewPipe-style YouTube client: no ads, no account, subscriptions stored on your device.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "theme_color": "#E53935",
   "background_color": "#222222",
   "categories": ["entertainment", "video", "music"],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "share_target": {
-    "action": "/search",
+    "action": "./search",
     "method": "GET",
     "params": { "title": "q", "text": "q", "url": "q" }
   },
   "shortcuts": [
-    { "name": "Search", "url": "/search", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Subscriptions", "url": "/?tab=0" },
-    { "name": "History", "url": "/history" }
+    { "name": "Search", "url": "./search", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Subscriptions", "url": "./?tab=0" },
+    { "name": "History", "url": "./history" }
   ]
 }

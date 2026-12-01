@@ -12,11 +12,14 @@
   let { children } = $props();
   let drawerOpen = $state(false);
 
+  // SvelteKit's base path: "/" locally, "/pwaPipe" on GitHub Pages.
+  const base = import.meta.env.BASE_URL;
+
   onMount(() => {
     loadSettings();
     void loadLibrary();
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.register(`${base}sw.js`).catch(() => {});
     }
     // Keep the OS theme in sync when following the system setting.
     const mq = window.matchMedia("(prefers-color-scheme: dark)");

@@ -78,7 +78,41 @@ exactly onto NewPipe's playback modes:
 If the adaptive track is refused, playback falls back to the muxed 360p stream
 (itag 18), which needs no proxy at all.
 
-## Architecture
+## Hosting
+
+The app shell is fully static, so it deploys to **GitHub Pages** — see
+`.github/workflows/pages.yml`:
+
+<https://skpawar1305.github.io/pwaPipe/>
+
+Two things make it work from a subpath (`/pwaPipe/` instead of the domain root):
+
+- `BASE_PATH=/pwaPipe` at build time, which rewrites asset URLs,
+- the manifest uses relative URLs (`"start_url": "./"`) and `sw.js` derives its
+  scope from its own location, so nothing is hard-coded to `/`,
+- `web/build/200.html` is copied to `404.html` for SPA deep links, and
+  `.nojekyll` stops Jekyll from eating the `_app/` directory.
+
+### The catch: Pages cannot run the proxy
+
+GitHub Pages is static hosting. The app extracts by calling `youtubei`, which
+sends no CORS headers, so it needs the proxy somewhere always-on. Without one the
+app installs, opens, and then fails every search with *"Is the pwaPipe proxy
+running?"*.
+
+Point the repository Actions **variable** `PROXY_URL` at a reachable proxy
+(absolute URL, e.g. `https://pipe.example.com`); it is baked in at build time.
+
+| Proxy host | Trade-off |
+|---|---|
+| Cloudflare Worker | free tier, no server, but a shared outbound IP gets bot-gated faster as users grow |
+| your own VPS | full control, you pay for it |
+| home server + tunnel | free, but shares your home IP and uptime |
+
+Because media bytes go **directly** from googlevideo to the viewer (media elements
+are CORS-exempt), the proxy only carries JSON — a 2 MB search response, nothing
+more. That makes a small worker or home box genuinely viable.
+
 
 ```
 core/     Rust → wasm32        InnerTube client (ANDROID_VR for player,

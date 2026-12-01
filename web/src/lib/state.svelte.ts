@@ -19,7 +19,9 @@ const SETTINGS_KEY = "pwapipe.settings.v1";
 
 export const settings = $state({
   theme: "auto" as Theme,
-  proxyBase: "/api",
+  // Same-origin in development (`/api` is proxied by Vite). A public deployment
+  // bakes in VITE_PROXY_URL, because a static host cannot run the proxy.
+  proxyBase: import.meta.env.VITE_PROXY_URL || `${import.meta.env.BASE_URL}api`,
   listMode: "list" as ListMode,
   maxVideoHeight: 720,
   backgroundPlayback: true,
