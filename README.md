@@ -113,6 +113,7 @@ Because media bytes go **directly** from googlevideo to the viewer (media elemen
 are CORS-exempt), the proxy only carries JSON — a 2 MB search response, nothing
 more. That makes a small worker or home box genuinely viable.
 
+## Architecture
 
 ```
 core/     Rust → wasm32        InnerTube client (ANDROID_VR for player,
