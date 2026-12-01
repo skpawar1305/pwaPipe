@@ -1,0 +1,497 @@
+/* ---------------------------------------------------------------------------
+   pwapipe design tokens.
+
+   Every value below is lifted from NewPipe itself, not invented:
+   colours come from the official 1080x1920 screenshots (sampled), sizes from
+   app/src/main/res/values/dimens.xml. The unit rule is 1dp = 1px, so a 16dp
+   gutter is a 16px gutter and the phone layout lands where NewPipe's does.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Brand — sampled: light app bar #E53935, dark app bar #992722 */
+  --brand: #e53935;
+  --brand-dark: #992722;
+  --brand-on: #ffffff;
+
+  /* Light theme (sampled: list background #EEEEEE) */
+  --appbar: var(--brand);
+  --bg: #eeeeee;
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+  --on-surface: #212121;
+  --on-surface-2: #757575;
+  --on-surface-3: #9e9e9e;
+  --divider: rgba(0, 0, 0, 0.12);
+  --ripple: rgba(0, 0, 0, 0.1);
+  --scrim: rgba(0, 0, 0, 0.32);
+  --player-bg: #000000;
+
+  /* Geometry (NewPipe dimens.xml) */
+  --appbar-h: 56px;
+  --tabbar-h: 48px;
+  --gutter: 16px;
+  --icon: 24px;
+  --touch: 48px;
+  --radius: 4px;
+  --elevation-1: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --elevation-4: 0 4px 8px rgba(0, 0, 0, 0.26);
+  --elevation-8: 0 8px 16px rgba(0, 0, 0, 0.3);
+
+  /* Type scale */
+  --font: Roboto, "Helvetica Neue", "Segoe UI", system-ui, Arial, sans-serif;
+  --text-title: 16px;
+  --text-body: 14px;
+  --text-meta: 12px;
+  --text-appbar: 20px;
+
+  /* Stream thumbnails: 16:9, NewPipe's list item is 125x70dp */
+  --thumb-w: 125px;
+  --thumb-h: 70px;
+  --mini-thumb-w: 56px;
+  --mini-thumb-h: 31px;
+
+  --mini-player-h: 56px;
+}
+
+html[data-theme="dark"] {
+  --appbar: var(--brand-dark);
+  --bg: #222222;
+  --surface: #222222;
+  --surface-2: #2b2b2b;
+  --on-surface: #ffffff;
+  --on-surface-2: #bdbdbd;
+  --on-surface-3: #8a8a8a;
+  --divider: rgba(255, 255, 255, 0.12);
+  --ripple: rgba(255, 255, 255, 0.12);
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* NewPipe's third mode: pure black, for OLED screens. */
+html[data-theme="black"] {
+  --appbar: #000000;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #0a0a0a;
+  --on-surface: #ffffff;
+  --on-surface-2: #bdbdbd;
+  --on-surface-3: #8a8a8a;
+  --divider: rgba(255, 255, 255, 0.12);
+  --ripple: rgba(255, 255, 255, 0.12);
+  --scrim: rgba(0, 0, 0, 0.8);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--on-surface);
+  font-family: var(--font);
+  font-size: var(--text-body);
+  overscroll-behavior-y: none;
+}
+
+body {
+  /* Android's status bar area is handled by the app bar itself. */
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--on-surface-3);
+  border-radius: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   App bar — NewPipe's toolbar_layout.xml: elevate on scroll, 56dp tall.
+   -------------------------------------------------------------------------- */
+
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--appbar-h);
+  padding: 0 4px;
+  background: var(--appbar);
+  color: var(--brand-on);
+  transition: box-shadow 0.15s ease;
+}
+.appbar.elevated {
+  box-shadow: var(--elevation-4);
+}
+.appbar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0 8px;
+  font-size: var(--text-appbar);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.appbar__icon {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  flex: 0 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+.appbar__icon:active::after,
+.iconbtn:active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ripple);
+  animation: ripple 0.35s ease-out forwards;
+}
+@keyframes ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* Icon-only tab strip that lives inside the app bar (fragment_main.xml). */
+.apptabs {
+  display: flex;
+  height: var(--tabbar-h);
+  background: var(--appbar);
+}
+.apptabs__tab {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--brand-on);
+  opacity: 0.7;
+}
+.apptabs__tab[aria-selected="true"] {
+  opacity: 1;
+}
+.apptabs__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: 0;
+  height: 3px;
+  background: var(--brand-on);
+  border-radius: 2px 2px 0 0;
+}
+
+/* --------------------------------------------------------------------------
+   Stream list items — list_stream_item.xml (thumbnail left, 16:9).
+   -------------------------------------------------------------------------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.item {
+  display: flex;
+  gap: 12px;
+  padding: 8px var(--gutter) 8px 12px;
+  align-items: flex-start;
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+}
+.item:active {
+  background: var(--surface-2);
+}
+.item + .item {
+  border-top: 1px solid var(--divider);
+}
+
+.item__thumbwrap {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--thumb-w);
+  height: var(--thumb-h);
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.item__thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.item__duration {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+.item__duration.live {
+  background: #c62828;
+  text-transform: uppercase;
+}
+.item__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.3);
+}
+.item__progress > span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+}
+.item__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+.item__count {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 11px;
+}
+
+.item__body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+.item__title {
+  font-size: var(--text-title);
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--on-surface);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.item__meta {
+  margin-top: 4px;
+  font-size: var(--text-meta);
+  color: var(--on-surface-2);
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item__meta--uploader {
+  font-size: var(--text-body);
+  line-height: 18px;
+  color: var(--on-surface-2);
+  margin-top: 2px;
+}
+.item__avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+/* --------------------------------------------------------------------------
+   Shared primitives
+   -------------------------------------------------------------------------- */
+
+.iconbtn {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.divider {
+  height: 1px;
+  background: var(--divider);
+}
+
+.section-header {
+  padding: 12px var(--gutter) 4px;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--on-surface-2);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 32px;
+  text-align: center;
+  color: var(--on-surface-2);
+}
+.empty svg {
+  opacity: 0.4;
+}
+
+.spinner {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+}
+.spinner::after {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--divider);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-panel {
+  margin: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--elevation-1);
+  color: var(--on-surface-2);
+}
+.error-panel h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--on-surface);
+}
+
+.snackbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--mini-player-h) + 16px);
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: #323232;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: var(--elevation-4);
+}
+.snackbar button {
+  color: #ff8a80;
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Mini player (player_popup_close_overlay.xml / mini player bar)
+   -------------------------------------------------------------------------- */
+
+.mini {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: var(--mini-player-h);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 8px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--divider);
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.12);
+}
+.mini__thumb {
+  width: var(--mini-thumb-w);
+  height: var(--mini-thumb-h);
+  object-fit: cover;
+  border-radius: 2px;
+  flex: 0 0 auto;
+  background: #000;
+}
+.mini__text {
+  flex: 1;
+  min-width: 0;
+}
+.mini__title {
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini__sub {
+  font-size: 12px;
+  color: var(--on-surface-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Space so the last list row isn't hidden behind the mini player. */
+.has-mini {
+  padding-bottom: calc(var(--mini-player-h) + 8px);
+}

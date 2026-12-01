@@ -1,0 +1,12 @@
+[package]
+name = "pwapipe-proxy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+tower-http = { version = "0.5", features = ["cors"] }
+futures-util = "0.3"
