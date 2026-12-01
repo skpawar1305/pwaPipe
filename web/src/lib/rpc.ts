@@ -31,11 +31,30 @@ function call<T>(op: string, base: string, args: Record<string, unknown>): Promi
   const w = ensureWorker();
   return new Promise<T>((resolve, reject) => {
     pending.set(id, (r) => {
-      if (r.ok) resolve(r.data as T);
-      else reject(new Error(r.error ?? "unknown error"));
+      if (r.ok) {
+        resolve(r.data as T);
+      } else {
+        reject(humanize(r.error ?? "unknown error"));
+      }
     });
     w.postMessage({ id, op, base, args });
   });
+}
+
+/**
+ * Static hosts answer POST with 405 (GitHub Pages) or 404 — which is what a
+ * deployment without a proxy looks like. Say so plainly instead of leaking the
+ * transport error.
+ */
+function humanize(message: string): Error {
+  if (/HTTP 40[459]/.test(message) && message.includes("/api/")) {
+    return new Error(
+      "This deployment has no extraction proxy, so it cannot reach YouTube. " +
+        "GitHub Pages is static hosting and cannot run one — set the repository " +
+        "variable PROXY_URL to a reachable pwaPipe proxy, or run `./dev.sh` locally.",
+    );
+  }
+  return new Error(message);
 }
 
 export const yt = {
