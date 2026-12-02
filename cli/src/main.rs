@@ -7,9 +7,9 @@
 //!   cargo run -p pwaPipe-cli -- playlist <url-or-id>
 //!   cargo run -p pwaPipe-cli -- json info dQw4w9WgXcQ
 
-use pwaPipe_core::model::StreamCard;
-use pwaPipe_core::net::{Transport, UA_HEADER};
-use pwaPipe_core::{yt, Error, Result};
+use pwapipe_core::model::StreamCard;
+use pwapipe_core::net::{Transport, UA_HEADER};
+use pwapipe_core::{yt, Error, Result};
 
 struct Native;
 

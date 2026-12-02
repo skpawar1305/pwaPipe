@@ -3,6 +3,7 @@
   import Icon from "./Icon.svelte";
   import { goto } from "$app/navigation";
   import { library, settings } from "#lib/state.svelte";
+  import { link } from "#lib/links";
 
   let { open = false, onclose }: { open: boolean; onclose: () => void } = $props();
 
@@ -17,7 +18,7 @@
 
   function nav(href: string) {
     onclose();
-    goto(href);
+    goto(link(href));
   }
 </script>
 

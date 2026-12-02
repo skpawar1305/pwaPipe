@@ -24,6 +24,7 @@
     toggleSubscribe,
   } from "#lib/state.svelte";
   import { ui } from "#lib/ui.svelte";
+  import { link } from "#lib/links";
   import type { StreamCard } from "#lib/types";
 
   let requestedFor = "";
@@ -95,11 +96,11 @@
   );
 
   function open(card: StreamCard) {
-    if (card.kind === "channel") goto(`/channel?url=${encodeURIComponent(card.url)}`);
-    else if (card.kind === "playlist") goto(`/playlist?url=${encodeURIComponent(card.url)}`);
+    if (card.kind === "channel") goto(link(`/channel?url=${encodeURIComponent(card.url)}`));
+    else if (card.kind === "playlist") goto(link(`/playlist?url=${encodeURIComponent(card.url)}`));
     else {
       const list = info?.related ?? [];
-      void openVideo(card, list).then(() => goto(`/watch?v=${card.id}`));
+      void openVideo(card, list).then(() => goto(link(`/watch?v=${card.id}`)));
     }
   }
 </script>
@@ -108,7 +109,7 @@
   <div class="error-panel">
     <h3>Cannot play this video</h3>
     <div>{player.error}</div>
-    <div class="hint">Is the pwapipe proxy running on port 8081?</div>
+    <div class="hint">The extraction proxy is unreachable — check that the pwaPipe server is running, or that PROXY_URL points at one.</div>
   </div>
 {:else if !player.expanded}
   <div class="collapsed-bar">
@@ -134,7 +135,7 @@
 
     <div class="meta-row">
       {#if channelCard}
-        <a class="channel" href={channelCard.url ? `/channel?url=${encodeURIComponent(channelCard.url)}` : "#"}>
+        <a class="channel" href={channelCard.url ? link(`/channel?url=${encodeURIComponent(channelCard.url)}`) : "#"}>
           <img src={thumb(channelCard.thumbnail, 96)} alt="" />
           <div class="channel__text">
             <div class="channel__name">{info.uploader}</div>
@@ -244,7 +245,7 @@
       {:else}
         <div class="list">
           {#each info.related as item (item.url)}
-            <StreamItem {item} href={`/watch?v=${item.id}`} onactivate={() => open(item)} />
+            <StreamItem {item} href={link(`/watch?v=${item.id}`)} onactivate={() => open(item)} />
           {/each}
         </div>
       {/if}

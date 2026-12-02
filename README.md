@@ -17,44 +17,42 @@ Related/Description/Comments strip, same settings tree.
 ./dev.sh
 ```
 
-then open <http://localhost:5173>. That builds the proxy, builds the wasm core,
-installs web deps and starts both servers.
+builds the wasm core, builds the SPA, and serves everything from **one Bun
+process** on <http://127.0.0.1:3006>.
 
-Manual equivalent:
+| Script | Does |
+|---|---|
+| `bun run build` | wasm core + SPA into `web/build` |
+| `bun run serve` | the server (SPA + `/api`) on `PORT` (default 3006) |
+| `bun run dev:web` | Vite on :5173 with HMR, proxying `/api` to the server |
+| `cargo run -p pwapipe-cli -- info <url>` | extraction without a browser |
 
-```bash
-cargo build -p pwapipe-proxy
-PWAPIPE_PROXY_PORT=8081 ./target/debug/pwapipe-proxy &
+`./dev.sh --serve` skips the build and serves the existing `web/build`.
 
-wasm-pack build core --target web --out-dir ../web/src/lib/wasm --out-name pwaPipe
-cd web && bun install && bun run dev
-```
-
-Production build: `cd web && bun run build` → `web/build/` (static, SPA).
-Serve it with any static host **plus** the proxy mounted at `/api`.
-
-## Why there is a proxy
+## Why there is a server at all
 
 NewPipe is a native Android app, so it has no browser security model to satisfy:
 it opens a socket to YouTube and downloads whatever it likes. A browser cannot.
 
 | Endpoint | Browser | Why |
 |---|---|---|
-| `youtubei/v1/*` | ❌ | No `Access-Control-Allow-Origin` (preflight returns 403) |
-| `/s/player/*.js` | ❌ | Same |
-| `googlevideo.com` media bytes via `fetch` | ❌ | No ACAO header (verified: a `Range` request returns `206` but no CORS header) |
-| `googlevideo.com` media in a `<video src>` | ✅ | Media elements are exempt from CORS |
+| `youtubei/v1/*` | ❌ | no `Access-Control-Allow-Origin` (preflight answers 403) |
+| `/s/player/*.js` | ❌ | same |
+| `googlevideo.com` bytes via `fetch` | ❌ | no ACAO header (a `Range` request returns `206` but no CORS header) |
+| `googlevideo.com` bytes in a `<video src>` | ✅ | media elements are exempt from CORS |
 
-So `proxy/` is a ~180-line axum service, bound to `127.0.0.1`, that:
+So `server/server.ts` exposes a deliberately narrow passthrough under `/api`:
 
-- `POST /yt/{path}` → `https://www.youtube.com/{path}` (reconstructs the
-  forbidden `User-Agent` from an `X-PW-UA` header, since `fetch()` cannot set it)
-- `GET /js?url=` → the player JS (host allow-listed)
-- `GET /media?url=` → googlevideo passthrough with full `Range` support
-- `GET /suggest?q=` → search suggestions
+- `POST /api/yt/{path}` → `https://www.youtube.com/{path}`, restricted to
+  `/youtubei/v1/`; it rebuilds the forbidden `User-Agent` from an `X-PW-UA`
+  header, because `fetch()` cannot set that one
+- `GET /api/js?url=` → the player JS (youtube.com only)
+- `GET /api/media?url=` → googlevideo passthrough with full `Range` support
+- `GET /api/suggest?q=` → search suggestions
+- `GET /api/healthz` → liveness
 
-In development Vite proxies `/api` to it, which makes the app **same-origin**, so
-CORS never applies at all.
+Allowlists on both ends, plus a 300-requests/minute/IP cap, keep it from becoming
+an open relay.
 
 ## How playback works (the interesting part)
 
@@ -80,75 +78,64 @@ If the adaptive track is refused, playback falls back to the muxed 360p stream
 
 ## Hosting
 
-pwaPipe is two things, and only one of them is static:
+Live at **<https://pwapipe.danomesh.com>**.
 
-| Part | Needs |
-|---|---|
-| the app (SPA) | any static host |
-| the proxy | **something that can run code** — InnerTube sends no CORS headers |
+One Bun process serves both halves from one origin — the SPA at `/` and the
+extraction passthrough at `/api/*` — so CORS never applies:
 
-The proxy binary can serve both from a single origin (`PWAPIPE_STATIC_DIR`), which
-is the recommended deployment: no CORS, no build-time proxy URL, one hostname, one
-process.
-
-### Single origin (recommended)
-
-```bash
-cd web && bun run build          # no BASE_PATH: served at the domain root
-cd ..
-PWAPIPE_STATIC_DIR=web/build PWAPIPE_PROXY_PORT=8081 ./target/release/pwapipe-proxy
-# app on /, API on /api/*, same origin
+```
+Cloudflare edge ──tunnel──▶ 127.0.0.1:3012 ──▶ bun server/server.ts
+                                               ├── /        web/build (SPA)
+                                               └── /api/*   → youtube.com
 ```
 
-The proxy resolves both `/api/yt/...` and `/yt/...`, so Vite's dev proxy and a
-root deployment use the same code.
-
-Expose it with a Cloudflare tunnel (no open ports, free HTTPS):
-
 ```bash
-cloudflared tunnel route dns <tunnel-name> pipe.example.com
+./deploy/deploy.sh          # build, rsync server + public, restart pwapipe.service
 ```
+
+The systemd unit is `deploy/pwapipe.service` (`/opt/pwapipe`, port 3012). Deploy
+target is `root@135.125.9.81:20020`, same box as the other danomesh.com apps.
+
+### Cloudflare tunnel + DNS
+
+Ingress lives in `/etc/cloudflared/config.yml` on the host — **edit it in place**,
+then validate before restarting:
 
 ```yaml
-# ~/.cloudflared/config.yml
-ingress:
-  - hostname: pipe.example.com
-    service: http://127.0.0.1:8081
-  - service: http_status:404
+  - hostname: pwapipe.danomesh.com
+    service: http://127.0.0.1:3012      # 127.0.0.1, never "localhost"
 ```
-
-### Static host + remote proxy
-
-Keep the app on any static host (GitHub Pages, Netlify, a subdirectory) and point
-it at a proxy elsewhere:
 
 ```bash
-BASE_PATH=/pwaPipe VITE_PROXY_URL=https://pipe.example.com bun run build
+cloudflared tunnel ingress validate && systemctl restart cloudflared
 ```
 
-`BASE_PATH` rewrites asset URLs; `VITE_PROXY_URL` is baked in as the default proxy.
-The manifest uses relative URLs and `sw.js` derives its scope from its own
-location, so nothing is hard-coded to `/`. In that layout the proxy must answer
-CORS — it already answers `CorsLayer::permissive()`.
+`pwapipe.danomesh.com` also needs one **proxied CNAME** in the `danomesh.com` zone:
 
-| Proxy host | Trade-off |
-|---|---|
-| home server / phone + tunnel | **your own IP**, so least likely to be bot-gated; only up when the box is |
-| Cloudflare Worker | free and always-on, but Cloudflare egress IPs are heavily gated by YouTube |
-| VPS | full control, you pay for it |
+```
+pwapipe  CNAME  637970cc-9d78-4079-bb6a-afd0a0331ae2.cfargotunnel.com   (proxied)
+```
 
-Because media bytes go **directly** from googlevideo to the viewer (media elements
-are CORS-exempt), the proxy only carries JSON — a 2 MB search response, nothing
-more. A small box is genuinely enough.
+`cloudflared tunnel route dns` is *not* the right tool here: its `cert.pem` is
+scoped to a different zone, so it writes `pwapipe.danomesh.com.<other-zone>`
+instead.
+
+### Why the media never touches the server
+
+Playback uses two media elements — YouTube serves high quality as separate
+video-only and audio-only DASH tracks, and media elements are exempt from CORS.
+So video and audio stream straight from `googlevideo` to the viewer's browser and
+this process only carries JSON (~2 MB per search). Bandwidth on the host is
+therefore negligible; that is why a 1 GB VPS is enough.
 
 ## Architecture
 
 ```
 core/     Rust → wasm32        InnerTube client (ANDROID_VR for player,
-                               WEB for search/browse/next), sig/n-sig detection,
-                               serde models, visitorData + player cache
+                               WEB for search/browse/next), serde models,
+                               visitorData + player cache
 cli/      native harness       proves extraction without a browser
-proxy/    axum, 127.0.0.1      CORS/media bridge (dev only)
+server/   Bun                  serves the SPA and proxies /api/* to YouTube
 web/      SvelteKit 3 + Svelte 5 runes
           src/lib/worker.ts    runs the wasm off the main thread
           src/lib/wasm/        generated by wasm-pack (git-ignored)
@@ -218,4 +205,8 @@ substantial piece of work and is not implemented.
 
 The UI, icons and layout metrics are derived from
 [NewPipe](https://github.com/TeamNewPipe/NewPipe) (**GPL-3.0**), so this project
-is **GPL-3.0-or-later**. Not affiliated with or endorsed by TeamNewPipe or Google.
+is **GPL-3.0-or-later** — see `LICENSE`. It is its own open-source project,
+deployed at <https://pwapipe.danomesh.com>; it is not part of any other product's
+repo.
+
+Not affiliated with or endorsed by TeamNewPipe or Google.

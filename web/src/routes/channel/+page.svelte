@@ -8,6 +8,7 @@
   import { isSubscribed, notify, openVideo, settings, toggleSubscribe } from "#lib/state.svelte";
   import { thumb } from "#lib/format";
   import { ui } from "#lib/ui.svelte";
+  import { link } from "#lib/links";
   import type { ChannelInfo, StreamCard, Tab } from "#lib/types";
 
   let channelUrl = $derived(page.url.searchParams.get("url") ?? "");
@@ -51,11 +52,11 @@
   function open(card: StreamCard) {
     if (card.kind === "stream") {
       const list = (info?.items ?? []).filter((i) => i.kind === "stream");
-      void openVideo(card, list).then(() => goto(`/watch?v=${card.id}`));
+      void openVideo(card, list).then(() => goto(link(`/watch?v=${card.id}`)));
     } else if (card.kind === "playlist") {
-      goto(`/playlist?url=${encodeURIComponent(card.url)}`);
+      goto(link(`/playlist?url=${encodeURIComponent(card.url)}`));
     } else {
-      goto(`/channel?url=${encodeURIComponent(card.url)}`);
+      goto(link(`/channel?url=${encodeURIComponent(card.url)}`));
     }
   }
 
@@ -144,7 +145,7 @@
   {:else}
     <div class="list">
       {#each info.items as item, i (item.url + i)}
-        <StreamItem {item} href={item.kind === "stream" ? `/watch?v=${item.id}` : "#"} onactivate={() => open(item)} />
+        <StreamItem {item} href={item.kind === "stream" ? link(`/watch?v=${item.id}`) : "#"} onactivate={() => open(item)} />
       {/each}
     </div>
     {#if info.nextPage}

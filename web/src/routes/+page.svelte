@@ -13,6 +13,7 @@
   import { openVideo, library, settings, toggleSubscribe } from "#lib/state.svelte";
   import { ui } from "#lib/ui.svelte";
   import { ageSeconds } from "#lib/format";
+  import { link } from "#lib/links";
   import type { ChannelInfo, StreamCard } from "#lib/types";
 
   const tabs = [
@@ -83,7 +84,7 @@
 
   async function play(card: StreamCard, list: StreamCard[]) {
     await openVideo(card, list);
-    goto(`/watch?v=${card.id}`);
+    goto(link(`/watch?v=${card.id}`));
   }
 
   function minutesAgo(at: number) {
@@ -100,15 +101,15 @@
       icon="ic_subscriptions"
       text="Your subscriptions will show up here once you add some. Search for a channel and tap Subscribe."
       action="Search"
-      onaction={() => goto("/search")}
+      onaction={() => goto(link("/search"))}
     />
   {:else}
     <div class="list">
       {#each library.subs as sub (sub.url)}
         <StreamItem
           item={sub}
-          href={`/channel?url=${encodeURIComponent(sub.url)}`}
-          onactivate={() => goto(`/channel?url=${encodeURIComponent(sub.url)}`)}
+          href={link(`/channel?url=${encodeURIComponent(sub.url)}`)}
+          onactivate={() => goto(link(`/channel?url=${encodeURIComponent(sub.url)}`))}
         />
       {/each}
     </div>
@@ -119,7 +120,7 @@
       icon="ic_rss_feed"
       text="Subscribe to channels and their newest videos will appear here."
       action="Search"
-      onaction={() => goto("/search")}
+      onaction={() => goto(link("/search"))}
     />
   {:else}
     <div class="feedbar">
@@ -140,7 +141,7 @@
     {:else}
       <div class="list">
         {#each feed as item (item.url)}
-          <StreamItem {item} href={`/watch?v=${item.id}`} onactivate={() => play(item, feed)} />
+          <StreamItem {item} href={link(`/watch?v=${item.id}`)} onactivate={() => play(item, feed)} />
         {/each}
       </div>
     {/if}
@@ -153,7 +154,7 @@
       {#each library.bookmarks as item (item.url)}
         <StreamItem
           {item}
-          href={`/watch?v=${item.id}`}
+          href={link(`/watch?v=${item.id}`)}
           onactivate={() => play(item, library.bookmarks)}
         />
       {/each}

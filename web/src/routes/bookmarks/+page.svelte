@@ -4,6 +4,7 @@
   import EmptyState from "#lib/components/EmptyState.svelte";
   import { library, openVideo } from "#lib/state.svelte";
   import { ui } from "#lib/ui.svelte";
+  import { link } from "#lib/links";
   import type { StreamCard } from "#lib/types";
 
   $effect(() => {
@@ -15,7 +16,7 @@
   });
 
   function play(card: StreamCard) {
-    void openVideo(card, library.bookmarks).then(() => goto(`/watch?v=${card.id}`));
+    void openVideo(card, library.bookmarks).then(() => goto(link(`/watch?v=${card.id}`)));
   }
 </script>
 
@@ -24,7 +25,7 @@
 {:else}
   <div class="list">
     {#each library.bookmarks as item (item.url)}
-      <StreamItem {item} href={`/watch?v=${item.id}`} onactivate={() => play(item)} />
+      <StreamItem {item} href={link(`/watch?v=${item.id}`)} onactivate={() => play(item)} />
     {/each}
   </div>
 {/if}

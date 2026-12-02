@@ -8,12 +8,14 @@
   import Snackbar from "#lib/components/Snackbar.svelte";
   import { loadLibrary, loadSettings, player, settings } from "#lib/state.svelte";
   import { ui } from "#lib/ui.svelte";
+  import { appPath } from "#lib/links";
 
   let { children } = $props();
   let drawerOpen = $state(false);
 
   // SvelteKit's base path: "/" locally, "/pwaPipe" on GitHub Pages.
   const base = import.meta.env.BASE_URL;
+  const appPathname = $derived(appPath(page.url.pathname));
 
   onMount(() => {
     loadSettings();
@@ -30,10 +32,10 @@
 
   // Leaving the watch screen collapses the player to NewPipe's mini player.
   $effect(() => {
-    if (!page.url.pathname.startsWith("/watch")) player.expanded = false;
+    if (!appPathname.startsWith("/watch")) player.expanded = false;
   });
 
-  const onWatch = $derived(page.url.pathname.startsWith("/watch"));
+  const onWatch = $derived(appPathname.startsWith("/watch"));
 </script>
 
 <Drawer open={drawerOpen} onclose={() => (drawerOpen = false)} />

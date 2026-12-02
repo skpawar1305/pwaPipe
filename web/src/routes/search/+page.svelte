@@ -7,6 +7,7 @@
   import { yt } from "#lib/rpc";
   import { openVideo, settings } from "#lib/state.svelte";
   import { ui } from "#lib/ui.svelte";
+  import { link } from "#lib/links";
   import type { StreamCard } from "#lib/types";
 
   let query = $state(page.url.searchParams.get("q") ?? "");
@@ -92,12 +93,12 @@
 
   function open(card: StreamCard) {
     if (card.kind === "channel") {
-      goto(`/channel?url=${encodeURIComponent(card.url)}`);
+      goto(link(`/channel?url=${encodeURIComponent(card.url)}`));
     } else if (card.kind === "playlist") {
-      goto(`/playlist?url=${encodeURIComponent(card.url)}`);
+      goto(link(`/playlist?url=${encodeURIComponent(card.url)}`));
     } else {
       const streams = items.filter((i) => i.kind === "stream");
-      void openVideo(card, streams).then(() => goto(`/watch?v=${card.id}`));
+      void openVideo(card, streams).then(() => goto(link(`/watch?v=${card.id}`)));
     }
   }
 </script>
@@ -112,7 +113,7 @@
 {:else}
   <div class="list">
     {#each items as item, i (item.url + i)}
-      <StreamItem {item} href={item.kind === "stream" ? `/watch?v=${item.id}` : "#"} onactivate={() => open(item)} />
+      <StreamItem {item} href={item.kind === "stream" ? link(`/watch?v=${item.id}`) : "#"} onactivate={() => open(item)} />
     {/each}
   </div>
   <div bind:this={sentinel} class="sentinel"></div>

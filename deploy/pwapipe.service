@@ -1,0 +1,19 @@
+[Unit]
+Description=pwaPipe - NewPipe-style YouTube client (SPA + extraction passthrough)
+Documentation=https://github.com/skpawar1305/pwaPipe
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pwapipe
+# Runs the TypeScript source on the host Bun runtime: no build step, no binary to
+# re-upload, same operational model as the dano service on this box.
+ExecStart=/usr/local/bin/bun /opt/pwapipe/server/server.ts
+Environment=HOST=127.0.0.1
+Environment=PORT=3012
+Environment=PUBLIC_DIR=/opt/pwapipe/public
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

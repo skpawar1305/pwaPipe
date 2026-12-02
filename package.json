@@ -1,0 +1,14 @@
+{
+  "name": "pwapipe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A NewPipe-identical YouTube client as a Progressive Web App, with a Rust/WASM extractor.",
+  "scripts": {
+    "build:wasm": "wasm-pack build core --target web --out-dir web/src/lib/wasm --out-name pwapipe",
+    "build:web": "cd web && bun install && bun run build",
+    "build": "bun run build:wasm && bun run build:web",
+    "serve": "bun run server/server.ts",
+    "dev:web": "cd web && bun run dev"
+  }
+}

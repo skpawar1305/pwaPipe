@@ -7,6 +7,7 @@
   import * as db from "#lib/db";
   import { library, openVideo, notify } from "#lib/state.svelte";
   import { ui } from "#lib/ui.svelte";
+  import { link } from "#lib/links";
   import type { StreamCard } from "#lib/types";
 
   $effect(() => {
@@ -24,7 +25,7 @@
   }
 
   function play(card: StreamCard) {
-    void openVideo(card, library.history).then(() => goto(`/watch?v=${card.id}`));
+    void openVideo(card, library.history).then(() => goto(link(`/watch?v=${card.id}`)));
   }
 </script>
 
@@ -34,7 +35,7 @@
   <div class="list">
     {#each library.history as item (item.url)}
       <div class="row">
-        <StreamItem {item} href={`/watch?v=${item.id}`} onactivate={() => play(item)} />
+        <StreamItem {item} href={link(`/watch?v=${item.id}`)} onactivate={() => play(item)} />
         <button class="iconbtn" aria-label="Remove" onclick={() => remove(item)}>
           <Icon name="ic_close" size={20} />
         </button>

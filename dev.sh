@@ -1,28 +1,20 @@
 #!/usr/bin/env bash
-# Start everything needed for development:
-#   pwapipe-proxy  :8081  (InnerTube + media passthrough)
-#   vite           :5173  (proxies /api -> :8081, so the app is same-origin)
+# Build everything and serve pwaPipe from one process on http://127.0.0.1:3006
+#   ./dev.sh            build wasm + web, then serve
+#   ./dev.sh --serve    skip the build, just serve the existing web/build
+#
+# For hot-reloading UI work run `bun run dev:web` (Vite on :5173, which proxies
+# /api to this server) alongside `PORT=3006 bun run serve`.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [ ! -x target/debug/pwapipe-proxy ]; then
-  echo "building proxy…"
-  cargo build -p pwapipe-proxy
+if [ "${1:-}" != "--serve" ]; then
+  command -v wasm-pack >/dev/null || { echo "✗ wasm-pack required: cargo install wasm-pack" >&2; exit 1; }
+  echo "=== wasm core ==="
+  bun run build:wasm
+  echo "=== web ==="
+  bun run build:web
 fi
 
-if [ ! -f web/src/lib/wasm/pwaPipe_bg.wasm ]; then
-  echo "building wasm core…"
-  wasm-pack build core --target web --out-dir ../web/src/lib/wasm --out-name pwaPipe
-fi
-
-if [ ! -d web/node_modules ]; then
-  echo "installing web deps…"
-  (cd web && bun install)
-fi
-
-PWAPIPE_PROXY_PORT=8081 ./target/debug/pwapipe-proxy &
-PROXY_PID=$!
-trap 'kill $PROXY_PID 2>/dev/null || true' EXIT INT TERM
-
-echo "proxy on http://127.0.0.1:8081 — app on http://localhost:5173"
-cd web && bun run dev -- --host 127.0.0.1
+echo "=== serving ==="
+exec bun run server/server.ts

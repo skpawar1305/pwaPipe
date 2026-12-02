@@ -8,6 +8,7 @@
   import { player } from "#lib/state.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { link } from "#lib/links";
 
   let { onmenu }: { onmenu: () => void } = $props();
 
@@ -25,7 +26,7 @@
     const q = query.trim();
     if (!q) return;
     searching = false;
-    (ui.onSearchSubmit ?? ((x: string) => goto(`/search?q=${encodeURIComponent(x)}`)))(q);
+    (ui.onSearchSubmit ?? ((x: string) => goto(link(`/search?q=${encodeURIComponent(x)}`))))(q);
   }
 
   function back() {
@@ -34,8 +35,8 @@
       return;
     }
     if (ui.onBack) ui.onBack();
-    else if (page.url.pathname !== "/") history.back();
-    else goto("/");
+    else if (page.url.pathname !== link("/")) history.back();
+    else goto(link("/"));
   }
 
   $effect(() => {
@@ -89,7 +90,7 @@
         <Icon name="ic_visibility_on" />
       </button>
     {/if}
-    <button class="appbar__icon" aria-label="Settings" onclick={() => goto("/settings")}>
+    <button class="appbar__icon" aria-label="Settings" onclick={() => goto(link("/settings"))}>
       <Icon name="ic_settings" />
     </button>
   {/if}

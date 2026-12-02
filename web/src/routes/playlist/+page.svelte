@@ -8,6 +8,7 @@
   import { enqueue, notify, openVideo, player, settings } from "#lib/state.svelte";
   import { thumb } from "#lib/format";
   import { ui } from "#lib/ui.svelte";
+  import { link } from "#lib/links";
   import type { PlaylistInfo, StreamCard } from "#lib/types";
 
   let playlistUrl = $derived(page.url.searchParams.get("url") ?? "");
@@ -41,13 +42,13 @@
 
   function open(card: StreamCard) {
     const list = info?.items ?? [];
-    void openVideo(card, list).then(() => goto(`/watch?v=${card.id}`));
+    void openVideo(card, list).then(() => goto(link(`/watch?v=${card.id}`)));
   }
 
   function playAll() {
     if (!info?.items.length) return;
     player.queue = info.items;
-    void openVideo(info.items[0], info.items).then(() => goto(`/watch?v=${info!.items[0].id}`));
+    void openVideo(info.items[0], info.items).then(() => goto(link(`/watch?v=${info!.items[0].id}`)));
   }
 </script>
 
@@ -70,7 +71,7 @@
       </div>
     </div>
     {#if info.uploader}
-      <a class="uploader" href={info.uploaderUrl ? `/channel?url=${encodeURIComponent(info.uploaderUrl)}` : "#"}>
+      <a class="uploader" href={info.uploaderUrl ? link(`/channel?url=${encodeURIComponent(info.uploaderUrl)}`) : "#"}>
         {info.uploader}
       </a>
     {/if}
@@ -95,7 +96,7 @@
   {:else}
     <div class="list">
       {#each info.items as item, i (item.url + i)}
-        <StreamItem {item} href={`/watch?v=${item.id}`} onactivate={() => open(item)} />
+        <StreamItem {item} href={link(`/watch?v=${item.id}`)} onactivate={() => open(item)} />
       {/each}
     </div>
     {#if info.nextPage}
